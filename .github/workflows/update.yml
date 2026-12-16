@@ -1,0 +1,41 @@
+name: Update formula
+
+# Writes Formula/clona.rb for a clona-cli release and commits it as jjclona@clonahq.com.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "clona-cli release tag (e.g. v0.2.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-formula
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Render Formula/clona.rb
+        env:
+          VERSION: ${{ inputs.version }}
+        run: bash scripts/render-formula.sh "$VERSION"
+      - name: Commit the formula
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          git config user.name jjclona
+          git config user.email jjclona@clonahq.com
+          git add Formula/clona.rb
+          if git diff --cached --quiet; then
+            echo "Formula/clona.rb already at $VERSION"
+            exit 0
+          fi
+          git commit -m "clona ${VERSION#v}"
+          git push origin HEAD:main

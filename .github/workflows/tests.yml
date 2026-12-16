@@ -1,0 +1,36 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "Formula/**"
+      - ".github/workflows/tests.yml"
+  pull_request:
+    paths:
+      - "Formula/**"
+      - ".github/workflows/tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  formula:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: Homebrew/actions/setup-homebrew@main
+        with:
+          token: ${{ github.token }}
+      - if: hashFiles('Formula/clona.rb') != ''
+        run: brew style --formula clonahq/tap/clona
+      - if: hashFiles('Formula/clona.rb') != ''
+        run: brew audit --strict --formula clonahq/tap/clona
+      - if: hashFiles('Formula/clona.rb') != ''
+        run: brew install --formula clonahq/tap/clona
+      - if: hashFiles('Formula/clona.rb') != ''
+        run: brew test clonahq/tap/clona
